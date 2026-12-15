@@ -82,30 +82,59 @@
   .hint{font-size:12px;color:#7c8aa0;margin-top:8px}
   footer{ padding:8px 20px; background:#161a22; border-top:1px solid #2a2f3a; font-size:12px; color:#7c8aa0; text-align:center; }
 
-  .fab-publish {
-    position: fixed;
-    bottom: 80px;
-    right: 80px;
-    background: #2d6cff;
-    color: #fff;
-    border: none;
-    padding: 6px 12px;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: bold;
-    opacity: 0.7;
-    cursor: pointer;
-    z-index: 999;
-    transition: opacity 0.2s, background 0.2s;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
+	.fab-capsule {
+		position: fixed;
+		bottom: 80px;
+		right: 80px;
+		z-index: 999;
+		display: flex;
+		align-items: stretch;
+		background: #2d6cff;
+		border-radius: 999px; /* ini yang bikin jadi kapsul */
+		overflow: hidden;
+		box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+		opacity: 0.85;
+		transition: opacity 0.2s;
+	}
 
-  .fab-publish:hover {
-    opacity: 1;
-    background: #1a56e8;
-  }
+	.fab-capsule:hover {
+		opacity: 1;
+	}
+
+	.fab-btn {
+		border: none;
+		padding: 8px 16px;
+		font-size: 13px;
+		font-weight: bold;
+		color: #fff;
+		cursor: pointer;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		background: transparent;
+		transition: background 0.2s;
+	}
+
+	.fab-publish {
+		background: #2d6cff;
+	}
+	.fab-publish:hover {
+		background: #1a56e8;
+	}
+
+
+	.fab-save {
+		background: #1db954;
+	}
+	.fab-save:hover {
+		background: #159c44;
+	}
+
+	.fab-divider {
+		width: 1px;
+		background: rgba(255,255,255,0.35);
+		margin: 6px 0;
+	}
 
   .publish-popup {
     position: fixed;
@@ -223,9 +252,15 @@
   </div>
 </div>
 
-<button id="btnFabPublish" class="fab-publish">
-  <span>⚡ Publish</span>
-</button>
+<div class="fab-capsule">
+  <button id="btnFabPublish" class="fab-btn fab-publish">
+    <span>⚡ Publish</span>
+  </button>
+  <div class="fab-divider"></div>
+  <button id="btnFabSave" class="fab-btn fab-save">
+    <span>💾 Save</span>
+  </button>
+</div>
 
 <div id="publishPopup" class="publish-popup">
   <div id="popupHeader" class="popup-header">
@@ -267,6 +302,7 @@ const messagesEl = document.getElementById('messages');
 const topicCountEl = document.getElementById('topicCount');
 const msgCountEl = document.getElementById('msgCount');
 const btnFabPublish = document.getElementById('btnFabPublish');
+const btnFabSave = document.getElementById('btnFabSave');
 const publishPopup = document.getElementById('publishPopup');
 const popupHeader = document.getElementById('popupHeader');
 const btnClosePopup = document.getElementById('btnClosePopup');
@@ -400,13 +436,14 @@ function addMessage(topic, payload){
 
   const line = `${timeStr} [${topic}] ${payload}`;
 
-  const row = document.createElement('div');
-  row.className = 'msg';
-  row.textContent = line;
-  messagesEl.prepend(row);
-  msgCounter++; 
-  msgCountEl.textContent = msgCounter;
-  if(messagesEl.children.length > 1000) messagesEl.removeChild(messagesEl.lastChild);
+	const row = document.createElement('div');
+	row.className = 'msg';
+	row.textContent = line;
+	messagesEl.appendChild(row); 
+	msgCounter++; 
+	msgCountEl.textContent = msgCounter;
+	if(messagesEl.children.length > 1000) messagesEl.removeChild(messagesEl.firstChild);
+	messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
 function startConnection(){
@@ -531,6 +568,83 @@ btnFabPublish.addEventListener('click', () => {
   pubLog.textContent = '';
 });
 
+btnFabSave.addEventListener('click', () => {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const exportTime = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+	
+	const bulanIndo = ['jan','feb','mar','apr','mei','jun','jul','agu','sep','okt','nov','des'];
+	const tgl = String(now.getDate()).padStart(2, '0');
+	const bln = bulanIndo[now.getMonth()];
+	const fileName = `mqtt-${tgl}${bln}.log`;
+
+  const protocol = getProtocol();
+  const brokerIp = brokerIpInput.value.trim() || '-';
+  const brokerPort = brokerPortInput.value.trim() || '-';
+  const brokerPath = brokerPathInput.value.trim() || '-';
+  const brokerUser = chkNoAuth.checked ? 'anonymous (without auth)' : (brokerUserInput.value.trim() || 'dlauser');
+  const subTopic = brokerTopicInput.value.trim() || 'dla/#';
+  const status = statusEl.textContent.trim() || '-';
+
+  let lines = [];
+  lines.push('==================================================');
+  lines.push('DLA Monitor - MQTT Log Export');
+  lines.push('==================================================');
+  lines.push(`Exported At : ${exportTime}`);
+  lines.push('');
+
+  lines.push(`Broker IP       : ${brokerIp}`);
+  lines.push(`Broker Port     : ${brokerPort}`);
+  lines.push(`Broker Path     : ${brokerPath}`);
+  lines.push(`Protocol        : ${protocol}`);
+  lines.push(`Broker URL      : ${getBrokerUrl() || '-'}`);
+  lines.push(`User            : ${brokerUser}`);
+  lines.push(`Password        : **** `);
+  lines.push(`Subscribe Topic : ${subTopic}`);
+  lines.push(`Status          : ${status}`);
+  lines.push(`Total Topics    : ${discoveredTopics.size}`);
+  lines.push(`Total Messages  : ${msgCounter}`);
+  lines.push('');
+
+  if (discoveredTopics.size === 0) {
+    lines.push('(belum ada topic)');
+  } else {
+	const sortedTopics = Array.from(discoveredTopics.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+
+	const maxLen = Math.max(...sortedTopics.map(([t]) => t.length), 10);
+
+	sortedTopics.forEach(([topic, data], i) => {
+		const no = String(i + 1).padStart(2, ' '); 
+		const topicRapi = topic.padEnd(maxLen, ' '); 
+		const countRapi = String(data.count).padStart(5, ' '); 
+		const enabledRapi = data.enabled ? 'YES' : 'NO ';
+		lines.push(`${no}. ${topicRapi} | count: ${countRapi} | enabled: ${enabledRapi}`);
+	});
+  }
+  lines.push('');
+
+  const msgNodes = Array.from(messagesEl.querySelectorAll('.msg'));
+  if (msgNodes.length === 0) {
+    lines.push('(belum ada pesan)');
+  } else {
+		msgNodes.forEach((el) => {
+			lines.push(el.textContent);
+		});
+  }
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  logSystemError(`Log tersimpan: ${fileName} (${msgCounter} pesan, ${discoveredTopics.size} topic)`);
+  setTimeout(() => logSystemError(''), 3000);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
 btnClosePopup.addEventListener('click', () => {
   publishPopup.style.display = 'none';
 });
@@ -598,6 +712,6 @@ document.addEventListener('mouseup', () => {
 
 updateNotice();
 </script>
-<footer>© 2026 GPRZ | v2.3</footer>
+<footer>© 2026 GPRZ | v3.0</footer>
 </body>
 </html>
