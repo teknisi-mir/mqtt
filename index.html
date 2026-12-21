@@ -314,6 +314,7 @@ const brokerPathInput = document.getElementById('brokerPath');
 
 let client = null;
 let discoveredTopics = new Map();
+let allMessages = [];
 let msgCounter = 0;
 let isPaused = false;
 
@@ -435,6 +436,7 @@ function addMessage(topic, payload){
   ].join(':');
 
   const line = `${timeStr} [${topic}] ${payload}`;
+  allMessages.push(line);
 
 	const row = document.createElement('div');
 	row.className = 'msg';
@@ -561,6 +563,7 @@ btnClear.addEventListener('click', ()=>{
   msgCountEl.textContent = '0'; 
   discoveredTopics.clear();
   renderTopics();
+  allMessages = [];
 });
 
 btnFabPublish.addEventListener('click', () => {
@@ -624,12 +627,12 @@ btnFabSave.addEventListener('click', () => {
   lines.push('');
 
   const msgNodes = Array.from(messagesEl.querySelectorAll('.msg'));
-  if (msgNodes.length === 0) {
+  if (allMessages.length === 0) {
     lines.push('(belum ada pesan)');
   } else {
-		msgNodes.forEach((el) => {
-			lines.push(el.textContent);
-		});
+    allMessages.forEach((line) => {
+      lines.push(line);
+    });
   }
   const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
   const url = URL.createObjectURL(blob);
