@@ -561,6 +561,7 @@ btnClear.addEventListener('click', ()=>{
   messagesEl.innerHTML = ''; 
   msgCounter = 0; 
   msgCountEl.textContent = '0'; 
+  discoveredTopics.forEach(data => data.count = 0);
   renderTopics();
   allMessages = [];
 });
